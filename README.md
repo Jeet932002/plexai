@@ -1,76 +1,152 @@
-# AI Voice Assistant for Windows
+# 🎤 PlexAI - Multilingual Voice Assistant
 
-An advanced AI voice assistant for your PC with OpenAI integration. It listens for a wake word, understands commands, executes system actions safely, and speaks back responses.
+**PlexAI** is a powerful multilingual AI voice assistant with complete Plex media control and stunning Siri-like visual animations. Built for Windows with support for 17+ languages including all major Indian languages.
 
-## Features
-- Wake word detection and voice command recognition
-- OpenAI-powered intent analysis and conversational responses
-- Safe execution of system, file, and web commands
-- Text-to-speech responses using Windows SAPI5
-- Modular architecture and configurable settings
+![PlexAI Demo](https://img.shields.io/badge/Status-Production%20Ready-brightgreen) ![Languages](https://img.shields.io/badge/Languages-17%2B-blue) ![Platform](https://img.shields.io/badge/Platform-Windows-lightblue)
 
-## Requirements
-- Windows 10/11
-- Python 3.10+
-- Microphone and speakers
+## ✨ Key Features
 
-## Setup
-1. Open PowerShell and navigate to the project directory:
-   ```powershell path=null start=null
-   cd C:\Users\jeet8\ai-voice-assistant
-   ```
+🌍 **Multilingual Support** - Understand and respond in 17+ languages  
+🎬 **Complete Plex Control** - Voice control for all Plex operations  
+✨ **Siri-like Animations** - Beautiful visual feedback with state-based colors  
+🤖 **AI Integration** - Powered by OpenRouter with context awareness  
+🎯 **System Integration** - Control Windows applications and system  
+🔒 **Safe Mode** - Built-in safety controls for system commands
 
-2. Create and activate a virtual environment:
-   ```powershell path=null start=null
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1
-   ```
+## 📋 Requirements
 
-3. Install dependencies:
-   ```powershell path=null start=null
+- **Python 3.8+**
+- **Windows 10/11** (recommended)
+- **Microphone** (for voice input)
+- **Speakers** (for voice output)
+- **Plex Media Server** (optional, for media control)
+
+## 🚀 Quick Start
+
+### Option 1: Simple Launch (Windows)
+```bash
+# Double-click to run
+PlexAI.bat
+```
+
+### Option 2: Python Launch
+```bash
+# Cross-platform launcher with checks
+python PlexAI.py
+
+# Direct launch
+python src/plexai_main.py
+```
+
+## 🛠️ Installation
+
+1. **Clone or download PlexAI**
+2. **Install dependencies:**
+   ```bash
    pip install -r requirements.txt
    ```
-
-4. Create a .env file from the template and set your OpenAI API key:
-   ```powershell path=null start=null
-   Copy-Item .env.template .env
-   # Then edit .env to add your OPENAI_API_KEY
+3. **Configure OpenRouter API key** in `config/config.yaml`
+4. **Launch PlexAI:**
+   ```bash
+   PlexAI.bat  # Windows
+   python PlexAI.py  # Cross-platform
    ```
 
-5. Run the assistant:
-   ```powershell path=null start=null
-   python .\start_assistant.py
-   ```
+## 🎯 Usage Examples
 
-## Usage
-- Say the wake word (default: "hey assistant") then speak your command.
-- Examples:
-  - "open notepad"
-  - "what time is it"
-  - "search web for latest news"
+### Basic Voice Commands
+```
+🎤 "Plex" → Activates PlexAI
+🎤 "What time is it?" → System information
+🎤 "Open calculator" → Launch applications
+```
 
-## Safety
-- Safe mode is enabled by default to prevent destructive actions (shutdown, delete files, etc.).
-- You can configure safety in config/config.yaml.
+### Plex Media Control
+```
+🎤 "Open Plex" → Launch Plex Media Server
+🎤 "Play" → Start/resume playback
+🎤 "Pause" → Pause current media
+🎤 "Search for The Office" → Find content
+🎤 "Volume up" → Increase volume
+🎤 "Close Plex" → Exit Plex
+```
 
-## Configuration
-- Edit config/config.yaml to adjust:
-  - Voice recognition thresholds
-  - TTS voice, rate, volume
-  - OpenAI model and parameters
-  - Safety settings and restricted commands
+### Multilingual Commands
+```
+🎤 "प्लेक्स" (Hindi) → Activates PlexAI
+🎤 "প্লেক্স" (Bengali) → Activates PlexAI
+🎤 "प्लेक्स, समय क्या है?" (Hindi)
+🎤 "প্লেক্স, সময় কত?" (Bengali)
+```
 
-## Development
-- Main entry point: src/main.py
-- Modules:
-  - src/modules/voice_recognition.py
-  - src/modules/openai_integration.py
-  - src/modules/text_to_speech.py
-  - src/modules/command_processor.py
+## 🌍 Supported Languages
 
-## Notes
-- Some features (e.g., volume control) may require additional tools or admin privileges.
-- For best STT accuracy, ensure a quiet environment and a working microphone.
+### Full Support (17+ Languages)
+- **English**: en-US (USA), en-IN (India)
+- **Hindi**: hi-IN (हिंदी)
+- **Bengali**: bn-IN (বাংলা)
+- **Telugu**: te-IN (తెలుగు)
+- **Tamil**: ta-IN (தமிழ்)
+- **Marathi**: mr-IN (मराठी)
+- **Gujarati**: gu-IN (ગુજરાતી)
+- **Kannada**: kn-IN (ಕನ್ನಡ)
+- **Malayalam**: ml-IN (മലയാളം)
+- **Punjabi**: pa-IN (ਪੰਜਾਬੀ)
+- **Odia**: or-IN (ଓଡ଼ିଆ)
+- **Assamese**: as-IN (অসমীয়া)
+- **Urdu**: ur-IN (اردو)
+- **Nepali**: ne-IN (नेपाली)
+
+## 🎨 Visual Features
+
+### Siri-like Animations
+- 🔴 **Red pulsing** = Listening for commands
+- 🔵 **Blue gentle** = Processing request
+- 🔵 **Blue intense** = Speaking response
+- 🔴 **Red erratic** = Error occurred
+
+### Animation Styles
+- **Siri** - iOS-style wave animations
+- **Wave** - Smooth wave patterns
+- **Pulse** - Rhythmic pulse effects
+- **Orb** - Floating orb animations
+
+## 🔧 Configuration
+
+Edit `config/config.yaml` to customize:
+
+```yaml
+# PlexAI Configuration
+plex:
+  server_url: 'http://localhost:32400'
+  token: 'your-plex-token'  # Optional
+  client_name: 'PlexAI'
+
+visual_interface:
+  enabled: true
+  style: 'siri'  # siri, wave, pulse, orb
+  primary_color: '#007AFF'  # iOS blue
+  
+multilingual_voice_recognition:
+  default_language: 'en-US'
+  auto_detect_language: true
+```
+
+## 🚀 Start Using PlexAI
+
+```bash
+# Windows - Just double-click
+PlexAI.bat
+
+# Or run with Python
+python PlexAI.py
+```
+
+**Say**: `"Plex, what can you do?"` and discover the power of multilingual voice control! 🎤✨
+
+---
+
+*Supporting India's linguistic diversity with cutting-edge AI technology.* 🇮🇳🤖
 
 ## License
 MIT

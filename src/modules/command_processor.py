@@ -29,6 +29,15 @@ class CommandProcessor:
         self.safety_config = config.get('safety', {})
         self.logger = logging.getLogger(__name__)
         
+        # Initialize advanced modules
+        self.task_automation = None
+        self.task_scheduler = None
+        self.ai_task_planner = None
+        self.plex_controller = None
+        
+        # Try to initialize advanced modules
+        self._initialize_advanced_modules()
+        
         # Safety settings
         self.safe_mode = self.safety_config.get('safe_mode', True)
         self.restricted_commands = self.safety_config.get('restricted_commands', [])
@@ -53,6 +62,36 @@ class CommandProcessor:
         
         self.logger.info("Command Processor initialized")
     
+    def _initialize_advanced_modules(self):
+        """Initialize advanced task automation modules"""
+        try:
+            from .task_automation import AdvancedTaskAutomation
+            from .task_scheduler import TaskScheduler
+            from .ai_task_planner import AITaskPlanner
+            from .plex_integration import PlexController
+            
+            self.task_automation = AdvancedTaskAutomation(self.config)
+            self.task_scheduler = TaskScheduler(self.config)
+            self.plex_controller = PlexController(self.config)
+            
+            # AI task planner will be initialized later with OpenRouter assistant
+            self.logger.info("Advanced modules initialized")
+        except ImportError as e:
+            self.logger.warning(f"Some advanced modules not available: {e}")
+        except Exception as e:
+            self.logger.error(f"Error initializing advanced modules: {e}")
+    
+    def set_openrouter_assistant(self, openrouter_assistant):
+        """Set the OpenRouter assistant for AI task planning"""
+        try:
+            if not self.ai_task_planner:
+                from .ai_task_planner import AITaskPlanner
+                self.ai_task_planner = AITaskPlanner(self.config, openrouter_assistant)
+            else:
+                self.ai_task_planner.openrouter_assistant = openrouter_assistant
+        except Exception as e:
+            self.logger.error(f"Error setting OpenRouter assistant: {e}")
+    
     def execute_command(self, intent_analysis: Dict[str, Any]) -> Tuple[bool, str]:
         """
         Execute a command based on intent analysis.
@@ -76,9 +115,21 @@ class CommandProcessor:
                 return self._handle_web_command(action, parameters)
             elif intent == 'time':
                 return self._handle_time_command(action, parameters)
+            elif intent == 'automation' or intent == 'workflow':
+                return self._handle_automation_command(action, parameters)
+            elif intent == 'scheduling':
+                return self._handle_scheduling_command(action, parameters)
+            elif intent == 'planning':
+                return self._handle_planning_command(action, parameters)
+            elif intent == 'media' or intent == 'plex':
+                return self._handle_plex_command(action, parameters)
             elif intent == 'conversation':
                 return True, "This is a conversation command, no system action needed."
             else:
+                # Try advanced command processing
+                advanced_result = self._try_advanced_processing(intent, action, parameters)
+                if advanced_result[0]:  # If successful
+                    return advanced_result
                 return False, f"Unknown intent: {intent}"
                 
         except Exception as e:
@@ -477,8 +528,228 @@ class CommandProcessor:
         except Exception as e:
             return False, f"Error opening website: {str(e)}"
     
-    def _discover_applications(self) -> None:
-        """Discover installed applications and update app paths."""
+    def _handle_automation_command(self, action: str, parameters: Dict[str, Any]) -> Tuple[bool, str]:
+        """Handle automation and workflow commands"""
+        try:
+            if not self.task_automation:
+                return False, "Task automation not available"
+            
+            if action == 'execute_workflow':
+                workflow_name = parameters.get('workflow_name')
+                if not workflow_name:
+                    return False, "Workflow name not specified"
+                
+                result = self.task_automation.execute_workflow(workflow_name, parameters)
+                if result['success']:
+                    return True, f"Workflow '{workflow_name}' started: {result['message']}"
+                else:
+                    return False, f"Failed to start workflow: {result['error']}"
+            
+            elif action == 'list_workflows':
+                status = self.task_automation.get_workflow_status()
+                workflow_names = list(status['workflows'].keys())
+                return True, f"Available workflows: {', '.join(workflow_names)}"
+            
+            elif action == 'find_workflow':
+                trigger = parameters.get('trigger_phrase', '')
+                workflow_name = self.task_automation.find_workflow_by_trigger(trigger)
+                if workflow_name:
+                    return True, f"Found workflow '{workflow_name}' for trigger '{trigger}'"
+                else:
+                    return False, f"No workflow found for trigger '{trigger}'"
+            
+            else:
+                return False, f"Unknown automation action: {action}"
+        
+        except Exception as e:
+            self.logger.error(f"Error in automation command: {e}")
+            return False, f"Automation error: {str(e)}"
+    
+    def _handle_scheduling_command(self, action: str, parameters: Dict[str, Any]) -> Tuple[bool, str]:
+        """Handle scheduling commands"""
+        try:
+            if not self.task_scheduler:
+                return False, "Task scheduler not available"
+            
+            if action == 'create_scheduled_task':
+                task_name = parameters.get('task_name', f"Task_{int(time.time())}")
+                command = parameters.get('command', '')
+                schedule_type = parameters.get('schedule_type', 'daily')
+                schedule_time = parameters.get('schedule_time', '09:00')
+                
+                result = self.task_scheduler.create_scheduled_task(
+                    task_name=task_name,
+                    command=command,
+                    schedule_type=schedule_type,
+                    schedule_time=schedule_time,
+                    days_of_week=parameters.get('days_of_week'),
+                    description=parameters.get('description', '')
+                )
+                
+                if result['success']:
+                    return True, f"Scheduled task '{task_name}' created successfully"
+                else:
+                    return False, f"Failed to create scheduled task: {result['error']}"
+            
+            elif action == 'list_scheduled_tasks':
+                result = self.task_scheduler.list_scheduled_tasks()
+                if result['success']:
+                    if result['tasks']:
+                        task_list = ', '.join([task['name'] for task in result['tasks']])
+                        return True, f"Scheduled tasks: {task_list}"
+                    else:
+                        return True, "No scheduled tasks found"
+                else:
+                    return False, f"Failed to list tasks: {result['error']}"
+            
+            elif action == 'delete_scheduled_task':
+                task_name = parameters.get('task_name')
+                if not task_name:
+                    return False, "Task name not specified"
+                
+                result = self.task_scheduler.delete_scheduled_task(task_name)
+                if result['success']:
+                    return True, f"Scheduled task '{task_name}' deleted"
+                else:
+                    return False, f"Failed to delete task: {result['error']}"
+            
+            elif action == 'schedule_from_natural_language':
+                task_name = parameters.get('task_name', f"NLTask_{int(time.time())}")
+                command = parameters.get('command', '')
+                schedule_description = parameters.get('schedule_description', '')
+                
+                result = self.task_scheduler.create_task_from_natural_language(
+                    task_name, command, schedule_description
+                )
+                
+                if result['success']:
+                    return True, f"Task '{task_name}' scheduled: {schedule_description}"
+                else:
+                    return False, f"Failed to schedule task: {result['error']}"
+            
+            else:
+                return False, f"Unknown scheduling action: {action}"
+        
+        except Exception as e:
+            self.logger.error(f"Error in scheduling command: {e}")
+            return False, f"Scheduling error: {str(e)}"
+    
+    def _handle_planning_command(self, action: str, parameters: Dict[str, Any]) -> Tuple[bool, str]:
+        """Handle AI task planning commands"""
+        try:
+            if not self.ai_task_planner:
+                return False, "AI task planner not available"
+            
+            if action == 'analyze_complex_request':
+                request = parameters.get('request', '')
+                if not request:
+                    return False, "No request specified for analysis"
+                
+                plan = self.ai_task_planner.analyze_complex_request(request)
+                if plan['success']:
+                    steps_count = len(plan.get('steps', []))
+                    duration = plan.get('estimated_duration', 0) // 60  # Convert to minutes
+                    return True, f"Created {plan.get('plan_type', 'unknown')} plan with {steps_count} steps (est. {duration} min)"
+                else:
+                    return False, f"Failed to analyze request: {plan.get('error', 'Unknown error')}"
+            
+            elif action == 'create_workflow_from_request':
+                request = parameters.get('request', '')
+                workflow_name = parameters.get('workflow_name', f"AutoWorkflow_{int(time.time())}")
+                
+                if not request:
+                    return False, "No request specified"
+                
+                # Analyze the request
+                plan = self.ai_task_planner.analyze_complex_request(request)
+                if not plan['success']:
+                    return False, f"Failed to analyze request: {plan.get('error', 'Unknown error')}"
+                
+                # Create workflow from plan
+                workflow_result = self.ai_task_planner.create_workflow_from_plan(plan, workflow_name)
+                if not workflow_result['success']:
+                    return False, f"Failed to create workflow: {workflow_result['error']}"
+                
+                # Add workflow to task automation
+                if self.task_automation:
+                    success = self.task_automation.create_custom_workflow(workflow_result['workflow_data'])
+                    if success:
+                        return True, f"Created and registered workflow '{workflow_name}' from request"
+                    else:
+                        return False, "Created workflow but failed to register it"
+                else:
+                    return True, f"Created workflow '{workflow_name}' (registration not available)"
+            
+            elif action == 'generate_task_variations':
+                base_task = parameters.get('base_task', '')
+                if not base_task:
+                    return False, "No base task specified"
+                
+                variations = self.ai_task_planner.generate_task_variations(base_task)
+                return True, f"Generated {len(variations)} variations for '{base_task}'"
+            
+            else:
+                return False, f"Unknown planning action: {action}"
+        
+        except Exception as e:
+            self.logger.error(f"Error in planning command: {e}")
+            return False, f"Planning error: {str(e)}"
+    
+    def _handle_plex_command(self, action: str, parameters: Dict[str, Any]) -> Tuple[bool, str]:
+        """Handle Plex media control commands"""
+        try:
+            if not self.plex_controller:
+                return False, "Plex controller not available"
+            
+            # Get the original command for voice processing
+            original_command = parameters.get('original_command', action)
+            language = parameters.get('language', 'en-US')
+            
+            # Use Plex controller's voice command processing
+            success, message = self.plex_controller.process_voice_command(original_command, language)
+            return success, message
+                
+        except Exception as e:
+            self.logger.error(f"Error in Plex command: {e}")
+            return False, f"Plex command error: {str(e)}"
+    
+    def _try_advanced_processing(self, intent: str, action: str, parameters: Dict[str, Any]) -> Tuple[bool, str]:
+        """Try to process command with advanced modules"""
+        try:
+            # Try to find and execute workflow
+            if self.task_automation:
+                # Check if this matches a workflow trigger
+                original_command = parameters.get('original_command', f"{intent} {action}")
+                workflow_name = self.task_automation.find_workflow_by_trigger(original_command)
+                
+                if workflow_name:
+                    result = self.task_automation.execute_workflow(workflow_name)
+                    if result['success']:
+                        return True, f"Executed workflow '{workflow_name}': {result['message']}"
+                    else:
+                        return False, f"Workflow execution failed: {result['error']}"
+            
+            # Try AI task planning for complex requests
+            if self.ai_task_planner:
+                complex_request = parameters.get('original_command', f"{intent} {action}")
+                
+                # Only try AI planning for sufficiently complex requests
+                if len(complex_request.split()) > 3:
+                    plan = self.ai_task_planner.analyze_complex_request(complex_request)
+                    if plan['success']:
+                        # For now, just return the plan description
+                        # In future, could auto-execute simple plans
+                        steps_count = len(plan.get('steps', []))
+                        return True, f"Analyzed request: {plan['description']} ({steps_count} steps planned)"
+            
+            return False, "No advanced processing available for this command"
+        
+        except Exception as e:
+            self.logger.error(f"Error in advanced processing: {e}")
+            return False, f"Advanced processing error: {str(e)}"
+    
+    def _discover_applications(self):
+        """Discover installed applications and update paths."""
         try:
             if platform.system() == "Windows":
                 # Common Windows application directories
@@ -542,6 +813,20 @@ class CommandProcessor:
                 'what time is it',
                 'what date is it',
                 'current date and time'
+            ],
+            'media': [
+                'open plex',
+                'start plex', 
+                'activate plex',
+                'plex play',
+                'plex pause',
+                'plex next',
+                'plex previous',
+                'plex search [query]',
+                'close plex',
+                'plex volume up',
+                'plex volume down',
+                'plex mute'
             ]
         }
 

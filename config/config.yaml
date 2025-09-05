@@ -1,4 +1,4 @@
-# AI Voice Assistant Configuration
+# PlexAI Configuration - Multilingual AI Voice Assistant with Plex Control
 
 # Voice Recognition Settings
 voice_recognition:
@@ -17,18 +17,215 @@ text_to_speech:
   rate: 200        # Speech rate
   volume: 0.9      # Volume level (0.0 - 1.0)
 
-# OpenAI Settings
-openai:
-  model: 'gpt-3.5-turbo'
+# Multi-Language Voice Recognition Settings
+multilingual_voice_recognition:
+  microphone_index: null  # null for default microphone
+  energy_threshold: 300
+  dynamic_energy_threshold: true
+  pause_threshold: 0.8
+  operation_timeout: null
+  phrase_timeout: null
+  non_speaking_duration: 0.5
+  default_language: 'en-US'  # Default language for recognition
+  auto_detect_language: true  # Automatically detect and switch languages
+  supported_languages:
+    - 'en-US'  # English (United States)
+    - 'en-IN'  # English (India)
+    - 'hi-IN'  # Hindi (India)
+    - 'bn-IN'  # Bengali (India)
+    - 'te-IN'  # Telugu (India)
+    - 'mr-IN'  # Marathi (India)
+    - 'ta-IN'  # Tamil (India)
+    - 'gu-IN'  # Gujarati (India)
+    - 'kn-IN'  # Kannada (India)
+    - 'ml-IN'  # Malayalam (India)
+    - 'pa-IN'  # Punjabi (India)
+    - 'or-IN'  # Odia (India)
+    - 'as-IN'  # Assamese (India)
+    - 'ur-IN'  # Urdu (India)
+    - 'ne-IN'  # Nepali (India)
+  fallback_languages:
+    - 'en-US'
+    - 'hi-IN'
+    - 'en-IN'
+
+# Multi-Language Text-to-Speech Settings
+multilingual_text_to_speech:
+  engine: 'sapi5'  # Windows SAPI5 engine
+  default_language: 'en-US'  # Default language for speech
+  auto_translate: true  # Automatically translate text to target language
+  rate: 200  # Default speech rate
+  volume: 0.9  # Default volume level
+  language_preferences:
+    'en-US':
+      rate: 200
+      volume: 0.9
+      preferred_voice: 'Microsoft David Desktop'
+    'en-IN':
+      rate: 180
+      volume: 0.9
+      preferred_voice: 'Microsoft Heera Desktop'
+    'hi-IN':
+      rate: 160
+      volume: 0.9
+      preferred_voice: 'Microsoft Hemant Desktop'
+    'bn-IN':
+      rate: 150
+      volume: 0.9
+      preferred_voice: 'Microsoft Tamal Desktop'
+    'te-IN':
+      rate: 160
+      volume: 0.9
+      preferred_voice: 'Microsoft Heera Desktop'
+    'mr-IN':
+      rate: 160
+      volume: 0.9
+      preferred_voice: 'Microsoft Hemant Desktop'
+    'ta-IN':
+      rate: 150
+      volume: 0.9
+      preferred_voice: 'Microsoft Valluvar Desktop'
+    'gu-IN':
+      rate: 160
+      volume: 0.9
+      preferred_voice: 'Microsoft Hemant Desktop'
+    'kn-IN':
+      rate: 150
+      volume: 0.9
+      preferred_voice: 'Microsoft Heera Desktop'
+    'ml-IN':
+      rate: 150
+      volume: 0.9
+      preferred_voice: 'Microsoft Heera Desktop'
+    'pa-IN':
+      rate: 160
+      volume: 0.9
+      preferred_voice: 'Microsoft Hemant Desktop'
+    'or-IN':
+      rate: 150
+      volume: 0.9
+      preferred_voice: 'Microsoft Hemant Desktop'
+    'as-IN':
+      rate: 150
+      volume: 0.9
+      preferred_voice: 'Microsoft Hemant Desktop'
+    'ur-IN':
+      rate: 160
+      volume: 0.9
+      preferred_voice: 'Microsoft Hemant Desktop'
+    'ne-IN':
+      rate: 150
+      volume: 0.9
+      preferred_voice: 'Microsoft Hemant Desktop'
+
+# Language Detection Settings
+language_detection:
+  auto_detect: true
+  confidence_threshold: 0.7
+  fallback_language: 'en-US'
+  detection_timeout: 2  # seconds
+  
+# Language-specific Commands
+multilingual_commands:
+  language_switching:
+    'en-US': ['switch to english', 'change language to english', 'speak in english']
+    'hi-IN': ['हिंदी में बोलें', 'भाषा हिंदी करें', 'switch to hindi', 'hindi mein bolen']
+    'bn-IN': ['বাংলায় বলুন', 'বাংলা ভাষায়', 'switch to bengali', 'banglay bolun']
+    'te-IN': ['తెలుగులో మాట్లాడండి', 'తెలుగు భాষలో', 'switch to telugu', 'telugulo matladandi']
+    'ta-IN': ['தமிழில் பேசுங்கள்', 'தமிழ் மொழியில்', 'switch to tamil', 'tamilil pesunga']
+    'mr-IN': ['मराठीत बोला', 'मराठी भाषेत', 'switch to marathi', 'marathit bola']
+    'gu-IN': ['ગુજરાતીમાં બોલો', 'ગુજરાતી ભાષામાં', 'switch to gujarati', 'gujaratima bolo']
+    'kn-IN': ['ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ', 'ಕನ್ನಡ ಭಾಷೆಯಲ್ಲಿ', 'switch to kannada', 'kannadalli matanadi']
+    'ml-IN': ['മലയാളത്തിൽ സംസാരിക്കൂ', 'മലയാളം ഭാഷയിൽ', 'switch to malayalam', 'malayalathil samsarikku']
+    'pa-IN': ['ਪੰਜਾਬੀ ਵਿੱਚ ਬੋਲੋ', 'ਪੰਜਾਬੀ ਭਾਸ਼ਾ ਵਿੱਚ', 'switch to punjabi', 'punjabi vich bolo']
+    'ur-IN': ['اردو میں بولیں', 'اردو زبان میں', 'switch to urdu', 'urdu mein boliye']
+  
+  common_commands:
+    greetings:
+      'en-US': ['hello', 'hi', 'good morning', 'good evening', 'namaste']
+      'hi-IN': ['नमस्ते', 'नमस्कार', 'आदाब', 'सलाम', 'हैलो', 'namaste', 'namaskar', 'hello']
+      'bn-IN': ['নমস্কার', 'নমস্তে', 'সালাম', 'হ্যালো', 'namaskar', 'namaste', 'salam', 'hello']
+      'te-IN': ['నమస్కారం', 'నమస్తే', 'వణక్కం', 'హలో', 'namaskarama', 'namaste', 'hello']
+      'ta-IN': ['வணக்கம்', 'நமஸ்தே', 'ஹலோ', 'vanakkam', 'namaste', 'hello']
+    
+    time_related:
+      'en-US': ['what time is it', 'current time', 'tell me the time']
+      'hi-IN': ['समय क्या है', 'अभी कितना बजा है', 'वक्त बताओ', 'samay kya hai', 'time batao']
+      'bn-IN': ['সময় কত', 'এখন কয়টা বাজে', 'সময় বলুন', 'somoy koto', 'time bolun']
+      'te-IN': ['సమయం ఎంత', 'ఇప్పుడు ఎన్ని గంటలు', 'సమయం చెప్పండి', 'samayam entha', 'time cheppandi']
+      'ta-IN': ['நேரம் என்ன', 'இப்போது எத்தனை மணி', 'நேரம் சொல்லுங்கள்', 'neram enna', 'time sollunga']
+    
+    system_commands:
+      'en-US': ['shutdown computer', 'restart system', 'open application']
+      'hi-IN': ['कंप्यूटर बंद करो', 'सिस्टम रीस्टार्ट करो', 'एप्लीकेशन खोलो', 'computer band karo', 'system restart karo']
+      'bn-IN': ['কম্পিউটার বন্ধ করুন', 'সিস্টেম রিস্টার্ট করুন', 'অ্যাপ্লিকেশন খুলুন', 'computer bondho korun']
+      'te-IN': ['కంప్యూటర్ మూసివేయండి', 'సిస్టమ్ రీస్టార్ట్ చేయండి', 'అప్లికేషన్ తెరవండి', 'computer moosiveyandi']
+      'ta-IN': ['கணினியை மூடு', 'சிஸ்டம் மறுதொடக்கம்', 'பயன்பாடு திற', 'ganinaiyai moodu', 'system marudhodakkam']
+
+# Plex Media Server Integration
+plex:
+  server_url: 'http://localhost:32400'  # Your Plex server URL
+  token: ''  # Your Plex authentication token (leave empty for basic functionality)
+  client_name: 'PlexAI'
+  
+  # Voice commands in multiple languages
+  voice_commands:
+    'en-US': {
+      'activate': ['open plex', 'start plex', 'launch plex', 'activate plex', 'plex'],
+      'play': ['play', 'start playing', 'resume', 'continue'],
+      'pause': ['pause', 'pause playback', 'stop'],
+      'next': ['next', 'skip', 'next track', 'next episode'],
+      'previous': ['previous', 'back', 'previous track', 'previous episode'],
+      'volume_up': ['volume up', 'louder', 'increase volume'],
+      'volume_down': ['volume down', 'quieter', 'decrease volume', 'lower volume'],
+      'search': ['search', 'find', 'look for'],
+      'close': ['close plex', 'exit plex', 'quit plex']
+    },
+    'hi-IN': {
+      'activate': ['प्लेक्स खोलो', 'प्लेक्स चालू करो', 'plex kholo', 'plex chalu karo'],
+      'play': ['चलाओ', 'प्ले करो', 'शुरू करो', 'chalao', 'play karo'],
+      'pause': ['रोको', 'पॉज करो', 'रुको', 'roko', 'pause karo'],
+      'next': ['अगला', 'आगे', 'अगला गाना', 'agla', 'aage'],
+      'previous': ['पिछला', 'पीछे', 'पिछला गाना', 'pichla', 'peeche'],
+      'search': ['खोजो', 'ढूंढो', 'khojo', 'dhundho'],
+      'close': ['प्लेक्स बंद करो', 'plex band karo']
+    }
+
+# Visual Interface Settings (Siri-like Animation)
+visual_interface:
+  enabled: true  # Enable/disable visual animations
+  style: 'siri'  # Animation style: siri, wave, pulse, orb
+  
+  # Colors (iOS-like theme)
+  primary_color: '#007AFF'    # iOS blue
+  secondary_color: '#5AC8FA'  # Light blue  
+  accent_color: '#FF3B30'     # Red for listening state
+  background_color: '#000000' # Black background
+  
+  # Window settings
+  window_size: [400, 200]     # Width, height in pixels
+  always_on_top: true         # Keep animation window on top
+  opacity: 0.9                # Window transparency (0.0-1.0)
+  auto_hide_delay: 3.0        # Auto-hide delay in seconds
+  
+  # Animation parameters  
+  animation_speed: 60         # Animation FPS
+  wave_count: 7               # Number of wave lines
+  pulse_intensity: 0.3        # Base pulse intensity
+
+# OpenRouter Settings
+openrouter:
+  model: 'openai/gpt-3.5-turbo'
   max_tokens: 150
   temperature: 0.7
   system_prompt: |
-    You are a helpful AI voice assistant for a Windows PC. You can help with:
+    You are PlexAI, a multilingual voice assistant for Windows with Plex media control. You can help with:
+    - Controlling Plex Media Server (play, pause, search, volume)
     - Opening applications and files
     - System information and control
     - File operations
     - Web searches
-    - General questions and assistance
+    - General questions in multiple languages
     Keep responses concise and conversational for voice interaction.
 
 # Command Categories
@@ -58,9 +255,26 @@ safety:
     - 'rm -rf'
     - 'del /f /s /q'
   
+# Advanced Task Automation Settings
+task_automation:
+  max_concurrent_tasks: 3
+  default_task_timeout: 300  # 5 minutes
+  enable_advanced_features: true
+
+# Task Scheduler Settings
+task_scheduler:
+  task_folder: 'PlexAI'
+  enable_scheduling: true
+
+# AI Task Planner Settings
+ai_task_planner:
+  max_steps: 20
+  enable_smart_planning: true
+  auto_create_workflows: true
+
 # Logging
 logging:
   level: 'INFO'
-  file: 'logs/assistant.log'
+  file: 'logs/plexai.log'
   max_file_size: 10485760  # 10MB
   backup_count: 5

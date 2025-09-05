@@ -1,7 +1,7 @@
 # AI Voice Assistant Dependencies
 
-# OpenAI Integration
-openai>=1.0.0
+# OpenRouter Integration
+requests>=2.25.0
 
 # Speech Recognition
 SpeechRecognition>=3.10.0
@@ -26,11 +26,24 @@ PyYAML>=6.0
 # Logging
 colorlog>=6.7.0
 
-# GUI (optional)
-tkinter-dev>=3.11.0
+# Multi-language Support
+langdetect>=1.0.9
+googletrans==4.0.0rc1
+polyglot>=16.7.4
+ICU>=0.0.1
+textblob>=0.17.1
 
-# Async support
-asyncio-mqtt>=0.13.0
+# Media Control
+PyAutoGUI>=0.9.54
+
+# System Integration (optional)
+pystray>=0.19.4; sys_platform == "win32"
+Pillow>=8.0.0; sys_platform == "win32"
+
+# Advanced Task Automation
+winshell>=0.6; sys_platform == "win32"
+scheduler>=0.6.0
+chronjob>=0.1.0
 
 # Windows-specific dependencies
 pywin32>=306; sys_platform == "win32"

@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.append(os.path.join(os.path.dirname(__file__), 'modules'))
 
 from modules.voice_recognition import VoiceRecognizer
-from modules.openai_integration import OpenAIAssistant
+from modules.openai_integration import OpenRouterAssistant
 from modules.text_to_speech import TextToSpeechEngine
 from modules.command_processor import CommandProcessor
 
@@ -41,7 +41,7 @@ class AIVoiceAssistant:
         
         # Initialize components
         self.voice_recognizer = None
-        self.openai_assistant = None
+        self.openrouter_assistant = None
         self.tts_engine = None
         self.command_processor = None
         
@@ -91,8 +91,8 @@ class AIVoiceAssistant:
                 'volume': 0.9,
                 'voice_index': 0
             },
-            'openai': {
-                'model': 'gpt-3.5-turbo',
+            'openrouter': {
+                'model': 'openai/gpt-3.5-turbo',
                 'max_tokens': 150,
                 'temperature': 0.7
             },
@@ -135,7 +135,7 @@ class AIVoiceAssistant:
         logger.addHandler(file_handler)
         
         # Reduce logging from some noisy libraries
-        logging.getLogger('openai').setLevel(logging.WARNING)
+        logging.getLogger('requests').setLevel(logging.WARNING)
         logging.getLogger('urllib3').setLevel(logging.WARNING)
     
     def _initialize_components(self) -> None:
@@ -153,13 +153,18 @@ class AIVoiceAssistant:
             self.logger.info("Initializing Command Processor...")
             self.command_processor = CommandProcessor(self.config)
             
-            # Initialize OpenAI Assistant
-            self.logger.info("Initializing OpenAI Assistant...")
-            self.openai_assistant = OpenAIAssistant(self.config)
+            # Initialize OpenRouter Assistant
+            self.logger.info("Initializing OpenRouter Assistant...")
+            self.openrouter_assistant = OpenRouterAssistant(self.config)
             
-            # Test OpenAI connection
-            if not self.openai_assistant.test_connection():
-                raise Exception("Failed to connect to OpenAI API")
+            # Test OpenRouter connection
+            if not self.openrouter_assistant.test_connection():
+                raise Exception("Failed to connect to OpenRouter API")
+            
+            # Set up advanced features
+            self.logger.info("Setting up advanced features...")
+            if hasattr(self.command_processor, 'set_openrouter_assistant'):
+                self.command_processor.set_openrouter_assistant(self.openrouter_assistant)
             
             self.logger.info("All components initialized successfully")
             
@@ -248,8 +253,8 @@ class AIVoiceAssistant:
     def _process_command(self, command: str) -> None:
         """Process a voice command."""
         try:
-            # Analyze intent using OpenAI
-            intent_analysis = self.openai_assistant.analyze_intent(command)
+            # Analyze intent using OpenRouter
+            intent_analysis = self.openrouter_assistant.analyze_intent(command)
             self.logger.info(f"Intent analysis: {intent_analysis}")
             
             # Check if this requires system action
@@ -269,7 +274,7 @@ class AIVoiceAssistant:
                 self.tts_engine.speak(response)
             else:
                 # This is a conversation command, get AI response
-                response = self.openai_assistant.process_command(
+                response = self.openrouter_assistant.process_command(
                     command,
                     context={'timestamp': str(self._get_current_time())}
                 )
@@ -315,15 +320,15 @@ class AIVoiceAssistant:
         except Exception as e:
             self.logger.error(f"✗ Voice Recognition test error: {e}")
         
-        # Test OpenAI
+        # Test OpenRouter
         try:
-            if self.openai_assistant.test_connection():
-                self.logger.info("✓ OpenAI integration test passed")
+            if self.openrouter_assistant.test_connection():
+                self.logger.info("✓ OpenRouter integration test passed")
                 tests_passed += 1
             else:
-                self.logger.error("✗ OpenAI integration test failed")
+                self.logger.error("✗ OpenRouter integration test failed")
         except Exception as e:
-            self.logger.error(f"✗ OpenAI integration test error: {e}")
+            self.logger.error(f"✗ OpenRouter integration test error: {e}")
         
         # Test Command Processor
         try:
@@ -370,7 +375,7 @@ class AIVoiceAssistant:
             'wake_word': self.wake_word,
             'components_initialized': all([
                 self.voice_recognizer is not None,
-                self.openai_assistant is not None,
+                self.openrouter_assistant is not None,
                 self.tts_engine is not None,
                 self.command_processor is not None
             ]),
@@ -381,7 +386,7 @@ class AIVoiceAssistant:
 def main():
     """Main entry point."""
     print("=" * 60)
-    print("🎤 AI Voice Assistant")
+    print("AI Voice Assistant")
     print("=" * 60)
     print()
     
@@ -392,9 +397,9 @@ def main():
         # Test components
         print("Testing components...")
         if assistant.test_components():
-            print("✅ All components working correctly!")
+            print("All components working correctly!")
         else:
-            print("⚠️ Some components have issues. Check logs for details.")
+            print("Some components have issues. Check logs for details.")
         
         print()
         print("Starting voice assistant...")
@@ -405,9 +410,9 @@ def main():
         assistant.start()
         
     except KeyboardInterrupt:
-        print("\\n\\n👋 Goodbye!")
+        print("\n\nGoodbye!")
     except Exception as e:
-        print(f"\\n❌ Fatal error: {e}")
+        print(f"\nFatal error: {e}")
         logging.error(f"Fatal error: {e}")
         sys.exit(1)
 

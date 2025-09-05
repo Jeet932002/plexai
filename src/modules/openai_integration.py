@@ -1,35 +1,36 @@
 """
-OpenAI Integration Module
-Handles interaction with OpenAI API for processing voice commands and generating responses.
+OpenRouter Integration Module
+Handles interaction with OpenRouter API for processing voice commands and generating responses.
 """
 
-import openai
+import requests
 import os
 import logging
 from typing import Optional, Dict, Any, List
 from datetime import datetime
 import json
 
-class OpenAIAssistant:
+class OpenRouterAssistant:
     def __init__(self, config: Dict[str, Any]):
         """
-        Initialize the OpenAI Assistant.
+        Initialize the OpenRouter Assistant.
         
         Args:
-            config: Configuration dictionary containing OpenAI settings
+            config: Configuration dictionary containing OpenRouter settings
         """
-        self.config = config.get('openai', {})
+        self.config = config.get('openrouter', {})
         self.logger = logging.getLogger(__name__)
         
-        # Set OpenAI API key
-        api_key = os.getenv('OPENAI_API_KEY')
+        # Set OpenRouter API key
+        api_key = os.getenv('OPENROUTER_API_KEY')
         if not api_key:
-            raise ValueError("OPENAI_API_KEY environment variable not set")
+            raise ValueError("OPENROUTER_API_KEY environment variable not set")
         
-        openai.api_key = api_key
+        self.api_key = api_key
+        self.base_url = "https://openrouter.ai/api/v1/chat/completions"
         
         # Configuration
-        self.model = self.config.get('model', 'gpt-3.5-turbo')
+        self.model = self.config.get('model', 'openai/gpt-3.5-turbo')
         self.max_tokens = self.config.get('max_tokens', 150)
         self.temperature = self.config.get('temperature', 0.7)
         self.system_prompt = self.config.get('system_prompt', 
@@ -45,11 +46,11 @@ class OpenAIAssistant:
             "content": self.system_prompt
         })
         
-        self.logger.info("OpenAI Assistant initialized")
+        self.logger.info("OpenRouter Assistant initialized")
     
     def process_command(self, command: str, context: Optional[Dict] = None) -> str:
         """
-        Process a voice command using OpenAI and return a response.
+        Process a voice command using OpenRouter and return a response.
         
         Args:
             command: The voice command to process
@@ -74,19 +75,28 @@ class OpenAIAssistant:
             # Ensure conversation history doesn't get too long
             self._trim_conversation_history()
             
-            # Make API call to OpenAI
-            response = openai.ChatCompletion.create(
-                model=self.model,
-                messages=self.conversation_history,
-                max_tokens=self.max_tokens,
-                temperature=self.temperature,
-                top_p=1,
-                frequency_penalty=0,
-                presence_penalty=0
-            )
+            # Make API call to OpenRouter
+            headers = {
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json"
+            }
+            
+            data = {
+                "model": self.model,
+                "messages": self.conversation_history,
+                "max_tokens": self.max_tokens,
+                "temperature": self.temperature,
+                "top_p": 1,
+                "frequency_penalty": 0,
+                "presence_penalty": 0
+            }
+            
+            response = requests.post(self.base_url, headers=headers, json=data)
+            response.raise_for_status()
             
             # Extract response text
-            assistant_response = response.choices[0].message.content.strip()
+            response_data = response.json()
+            assistant_response = response_data['choices'][0]['message']['content'].strip()
             
             # Add assistant response to conversation history
             self.conversation_history.append({
@@ -94,27 +104,32 @@ class OpenAIAssistant:
                 "content": assistant_response
             })
             
-            self.logger.info(f"OpenAI response generated for command: {command}")
+            self.logger.info(f"OpenRouter response generated for command: {command}")
             return assistant_response
             
-        except openai.error.RateLimitError:
-            error_msg = "I'm being rate limited. Please try again in a moment."
-            self.logger.error("OpenAI rate limit exceeded")
+        except requests.exceptions.HTTPError as e:
+            if e.response.status_code == 429:
+                error_msg = "I'm being rate limited. Please try again in a moment."
+                self.logger.error("OpenRouter rate limit exceeded")
+            elif e.response.status_code == 401:
+                error_msg = "Authentication error with OpenRouter API."
+                self.logger.error("OpenRouter authentication failed")
+            elif e.response.status_code == 400:
+                error_msg = "I encountered an error processing your request."
+                self.logger.error(f"OpenRouter invalid request: {e}")
+            else:
+                error_msg = "I encountered an API error. Please try again."
+                self.logger.error(f"OpenRouter API HTTP error: {e}")
             return error_msg
             
-        except openai.error.InvalidRequestError as e:
-            error_msg = "I encountered an error processing your request."
-            self.logger.error(f"OpenAI invalid request: {e}")
-            return error_msg
-            
-        except openai.error.AuthenticationError:
-            error_msg = "Authentication error with OpenAI API."
-            self.logger.error("OpenAI authentication failed")
+        except requests.exceptions.RequestException as e:
+            error_msg = "I encountered a connection error. Please check your internet."
+            self.logger.error(f"OpenRouter connection error: {e}")
             return error_msg
             
         except Exception as e:
             error_msg = "I encountered an unexpected error. Please try again."
-            self.logger.error(f"OpenAI API error: {e}")
+            self.logger.error(f"OpenRouter API error: {e}")
             return error_msg
     
     def analyze_intent(self, command: str) -> Dict[str, Any]:
@@ -145,9 +160,20 @@ class OpenAIAssistant:
             - system: open/close apps, system info, shutdown, restart
             - file: file operations like open, create, delete, list
             - web: web searches, opening websites
+            - media: Plex and media control (play, pause, next, search content)
+            - plex: Plex Media Server specific commands
             - conversation: general chat, questions, help
             - time: time/date related queries
             - weather: weather information
+            
+            For Plex/Media commands, look for:
+            - "plex", "open plex", "start plex", "activate plex"
+            - "play", "pause", "stop", "resume"
+            - "next", "previous", "skip"
+            - "search [content]", "find [content]"
+            - "volume up", "volume down", "mute"
+            - "close plex", "quit plex"
+            - Multi-language commands like "प्लेक्स खोलो", "chalao", "roko"
             """
             
             messages = [
@@ -155,15 +181,24 @@ class OpenAIAssistant:
                 {"role": "user", "content": analysis_prompt}
             ]
             
-            response = openai.ChatCompletion.create(
-                model="gpt-3.5-turbo",
-                messages=messages,
-                max_tokens=200,
-                temperature=0.3
-            )
+            headers = {
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json"
+            }
+            
+            data = {
+                "model": "openai/gpt-3.5-turbo",
+                "messages": messages,
+                "max_tokens": 200,
+                "temperature": 0.3
+            }
+            
+            response = requests.post(self.base_url, headers=headers, json=data)
+            response.raise_for_status()
             
             # Parse JSON response
-            result_text = response.choices[0].message.content.strip()
+            response_data = response.json()
+            result_text = response_data['choices'][0]['message']['content'].strip()
             
             # Remove any markdown formatting
             if result_text.startswith("```json"):
@@ -269,38 +304,47 @@ class OpenAIAssistant:
     
     def test_connection(self) -> bool:
         """
-        Test the connection to OpenAI API.
+        Test the connection to OpenRouter API.
         
         Returns:
             bool: True if connection successful, False otherwise
         """
         try:
-            response = openai.ChatCompletion.create(
-                model="gpt-3.5-turbo",
-                messages=[
+            headers = {
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json"
+            }
+            
+            data = {
+                "model": "openai/gpt-3.5-turbo",
+                "messages": [
                     {"role": "system", "content": "You are a test assistant."},
                     {"role": "user", "content": "Say 'Connection test successful'"}
                 ],
-                max_tokens=10
-            )
+                "max_tokens": 10
+            }
             
-            result = response.choices[0].message.content.strip()
+            response = requests.post(self.base_url, headers=headers, json=data)
+            response.raise_for_status()
+            
+            response_data = response.json()
+            result = response_data['choices'][0]['message']['content'].strip()
             success = "successful" in result.lower()
             
             if success:
-                self.logger.info("OpenAI connection test passed")
+                self.logger.info("OpenRouter connection test passed")
             else:
-                self.logger.warning("OpenAI connection test questionable")
+                self.logger.warning("OpenRouter connection test questionable")
                 
             return success
             
         except Exception as e:
-            self.logger.error(f"OpenAI connection test failed: {e}")
+            self.logger.error(f"OpenRouter connection test failed: {e}")
             return False
 
 
 if __name__ == "__main__":
-    # Test the OpenAI integration module
+    # Test the OpenRouter integration module
     import yaml
     from dotenv import load_dotenv
     
@@ -313,8 +357,8 @@ if __name__ == "__main__":
             config = yaml.safe_load(f)
     except FileNotFoundError:
         config = {
-            'openai': {
-                'model': 'gpt-3.5-turbo',
+            'openrouter': {
+                'model': 'openai/gpt-3.5-turbo',
                 'max_tokens': 150,
                 'temperature': 0.7
             }
@@ -323,20 +367,20 @@ if __name__ == "__main__":
     # Setup logging
     logging.basicConfig(level=logging.INFO)
     
-    # Test OpenAI integration
+    # Test OpenRouter integration
     try:
-        assistant = OpenAIAssistant(config)
+        assistant = OpenRouterAssistant(config)
         
-        print("Testing OpenAI connection...")
+        print("Testing OpenRouter connection...")
         if assistant.test_connection():
-            print("OpenAI connection test passed!")
+            print("OpenRouter connection test passed!")
             
             # Test command processing
             test_command = "What time is it?"
             response = assistant.process_command(test_command)
             print(f"Test response: {response}")
         else:
-            print("OpenAI connection test failed!")
+            print("OpenRouter connection test failed!")
             
     except ValueError as e:
         print(f"Configuration error: {e}")
