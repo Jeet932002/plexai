@@ -1,0 +1,66 @@
+# AI Voice Assistant Configuration
+
+# Voice Recognition Settings
+voice_recognition:
+  microphone_index: null  # null for default microphone
+  energy_threshold: 300
+  dynamic_energy_threshold: true
+  pause_threshold: 0.8
+  operation_timeout: null
+  phrase_timeout: null
+  non_speaking_duration: 0.5
+
+# Text-to-Speech Settings
+text_to_speech:
+  engine: 'sapi5'  # Windows SAPI5 engine
+  voice_index: 0   # 0 for default voice
+  rate: 200        # Speech rate
+  volume: 0.9      # Volume level (0.0 - 1.0)
+
+# OpenAI Settings
+openai:
+  model: 'gpt-3.5-turbo'
+  max_tokens: 150
+  temperature: 0.7
+  system_prompt: |
+    You are a helpful AI voice assistant for a Windows PC. You can help with:
+    - Opening applications and files
+    - System information and control
+    - File operations
+    - Web searches
+    - General questions and assistance
+    Keep responses concise and conversational for voice interaction.
+
+# Command Categories
+commands:
+  system:
+    - 'open application'
+    - 'close application'
+    - 'system information'
+    - 'shutdown'
+    - 'restart'
+    - 'sleep'
+  file:
+    - 'open file'
+    - 'create file'
+    - 'delete file'
+    - 'list files'
+  web:
+    - 'search web'
+    - 'open website'
+
+# Safety Settings
+safety:
+  safe_mode: true
+  restricted_commands:
+    - 'format'
+    - 'delete system'
+    - 'rm -rf'
+    - 'del /f /s /q'
+  
+# Logging
+logging:
+  level: 'INFO'
+  file: 'logs/assistant.log'
+  max_file_size: 10485760  # 10MB
+  backup_count: 5

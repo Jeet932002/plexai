@@ -1,0 +1,36 @@
+# AI Voice Assistant Dependencies
+
+# OpenAI Integration
+openai>=1.0.0
+
+# Speech Recognition
+SpeechRecognition>=3.10.0
+pyaudio>=0.2.11
+
+# Text-to-Speech
+pyttsx3>=2.90
+
+# Environment Variables
+python-dotenv>=1.0.0
+
+# System Integration
+psutil>=5.9.0
+keyboard>=0.13.5
+
+# Audio Processing
+sounddevice>=0.4.6
+
+# Configuration
+PyYAML>=6.0
+
+# Logging
+colorlog>=6.7.0
+
+# GUI (optional)
+tkinter-dev>=3.11.0
+
+# Async support
+asyncio-mqtt>=0.13.0
+
+# Windows-specific dependencies
+pywin32>=306; sys_platform == "win32"

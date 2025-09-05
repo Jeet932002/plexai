@@ -1,0 +1,344 @@
+"""
+OpenAI Integration Module
+Handles interaction with OpenAI API for processing voice commands and generating responses.
+"""
+
+import openai
+import os
+import logging
+from typing import Optional, Dict, Any, List
+from datetime import datetime
+import json
+
+class OpenAIAssistant:
+    def __init__(self, config: Dict[str, Any]):
+        """
+        Initialize the OpenAI Assistant.
+        
+        Args:
+            config: Configuration dictionary containing OpenAI settings
+        """
+        self.config = config.get('openai', {})
+        self.logger = logging.getLogger(__name__)
+        
+        # Set OpenAI API key
+        api_key = os.getenv('OPENAI_API_KEY')
+        if not api_key:
+            raise ValueError("OPENAI_API_KEY environment variable not set")
+        
+        openai.api_key = api_key
+        
+        # Configuration
+        self.model = self.config.get('model', 'gpt-3.5-turbo')
+        self.max_tokens = self.config.get('max_tokens', 150)
+        self.temperature = self.config.get('temperature', 0.7)
+        self.system_prompt = self.config.get('system_prompt', 
+            "You are a helpful AI voice assistant for a Windows PC.")
+        
+        # Conversation history
+        self.conversation_history: List[Dict[str, str]] = []
+        self.max_history_length = 10
+        
+        # Initialize system message
+        self.conversation_history.append({
+            "role": "system",
+            "content": self.system_prompt
+        })
+        
+        self.logger.info("OpenAI Assistant initialized")
+    
+    def process_command(self, command: str, context: Optional[Dict] = None) -> str:
+        """
+        Process a voice command using OpenAI and return a response.
+        
+        Args:
+            command: The voice command to process
+            context: Optional context information
+            
+        Returns:
+            str: The AI-generated response
+        """
+        try:
+            # Add user command to conversation history
+            user_message = {
+                "role": "user",
+                "content": command
+            }
+            
+            # Add context if provided
+            if context:
+                user_message["content"] += f"\n\nContext: {json.dumps(context, indent=2)}"
+            
+            self.conversation_history.append(user_message)
+            
+            # Ensure conversation history doesn't get too long
+            self._trim_conversation_history()
+            
+            # Make API call to OpenAI
+            response = openai.ChatCompletion.create(
+                model=self.model,
+                messages=self.conversation_history,
+                max_tokens=self.max_tokens,
+                temperature=self.temperature,
+                top_p=1,
+                frequency_penalty=0,
+                presence_penalty=0
+            )
+            
+            # Extract response text
+            assistant_response = response.choices[0].message.content.strip()
+            
+            # Add assistant response to conversation history
+            self.conversation_history.append({
+                "role": "assistant",
+                "content": assistant_response
+            })
+            
+            self.logger.info(f"OpenAI response generated for command: {command}")
+            return assistant_response
+            
+        except openai.error.RateLimitError:
+            error_msg = "I'm being rate limited. Please try again in a moment."
+            self.logger.error("OpenAI rate limit exceeded")
+            return error_msg
+            
+        except openai.error.InvalidRequestError as e:
+            error_msg = "I encountered an error processing your request."
+            self.logger.error(f"OpenAI invalid request: {e}")
+            return error_msg
+            
+        except openai.error.AuthenticationError:
+            error_msg = "Authentication error with OpenAI API."
+            self.logger.error("OpenAI authentication failed")
+            return error_msg
+            
+        except Exception as e:
+            error_msg = "I encountered an unexpected error. Please try again."
+            self.logger.error(f"OpenAI API error: {e}")
+            return error_msg
+    
+    def analyze_intent(self, command: str) -> Dict[str, Any]:
+        """
+        Analyze the intent of a command to determine the appropriate action.
+        
+        Args:
+            command: The voice command to analyze
+            
+        Returns:
+            Dict containing intent analysis
+        """
+        try:
+            analysis_prompt = f"""
+            Analyze this voice command and determine its intent and parameters:
+            Command: "{command}"
+            
+            Respond with a JSON object containing:
+            {{
+                "intent": "category of the command (system, file, web, conversation, etc.)",
+                "action": "specific action to take",
+                "parameters": {{"key": "value pairs of extracted parameters"}},
+                "confidence": "confidence score from 0.0 to 1.0",
+                "requires_system_action": "true/false - whether this requires system commands"
+            }}
+            
+            Common intents:
+            - system: open/close apps, system info, shutdown, restart
+            - file: file operations like open, create, delete, list
+            - web: web searches, opening websites
+            - conversation: general chat, questions, help
+            - time: time/date related queries
+            - weather: weather information
+            """
+            
+            messages = [
+                {"role": "system", "content": "You are an intent analysis assistant. Always respond with valid JSON."},
+                {"role": "user", "content": analysis_prompt}
+            ]
+            
+            response = openai.ChatCompletion.create(
+                model="gpt-3.5-turbo",
+                messages=messages,
+                max_tokens=200,
+                temperature=0.3
+            )
+            
+            # Parse JSON response
+            result_text = response.choices[0].message.content.strip()
+            
+            # Remove any markdown formatting
+            if result_text.startswith("```json"):
+                result_text = result_text[7:-3].strip()
+            elif result_text.startswith("```"):
+                result_text = result_text[3:-3].strip()
+            
+            result = json.loads(result_text)
+            
+            self.logger.info(f"Intent analysis completed for: {command}")
+            return result
+            
+        except json.JSONDecodeError as e:
+            self.logger.error(f"Failed to parse intent analysis JSON: {e}")
+            return {
+                "intent": "conversation",
+                "action": "general_response",
+                "parameters": {},
+                "confidence": 0.5,
+                "requires_system_action": False
+            }
+            
+        except Exception as e:
+            self.logger.error(f"Intent analysis failed: {e}")
+            return {
+                "intent": "conversation",
+                "action": "general_response", 
+                "parameters": {},
+                "confidence": 0.5,
+                "requires_system_action": False
+            }
+    
+    def generate_system_command(self, intent_analysis: Dict[str, Any]) -> Optional[str]:
+        """
+        Generate appropriate system commands based on intent analysis.
+        
+        Args:
+            intent_analysis: Result from analyze_intent()
+            
+        Returns:
+            Optional[str]: System command to execute, or None if no command needed
+        """
+        if not intent_analysis.get('requires_system_action', False):
+            return None
+            
+        intent = intent_analysis.get('intent')
+        action = intent_analysis.get('action')
+        parameters = intent_analysis.get('parameters', {})
+        
+        if intent == 'system':
+            if action == 'open_application':
+                app_name = parameters.get('application', '')
+                if app_name:
+                    return f'start "" "{app_name}"'
+                    
+            elif action == 'system_info':
+                return 'systeminfo'
+                
+            elif action == 'shutdown':
+                return 'shutdown /s /t 30'
+                
+            elif action == 'restart':
+                return 'shutdown /r /t 30'
+                
+        elif intent == 'file':
+            if action == 'list_files':
+                directory = parameters.get('directory', '.')
+                return f'dir "{directory}"'
+                
+            elif action == 'open_file':
+                file_path = parameters.get('file_path', '')
+                if file_path:
+                    return f'start "" "{file_path}"'
+        
+        return None
+    
+    def _trim_conversation_history(self) -> None:
+        """Trim conversation history to maintain performance."""
+        if len(self.conversation_history) > self.max_history_length:
+            # Keep system message and recent messages
+            system_message = self.conversation_history[0]
+            recent_messages = self.conversation_history[-(self.max_history_length-1):]
+            self.conversation_history = [system_message] + recent_messages
+    
+    def clear_conversation_history(self) -> None:
+        """Clear conversation history except system message."""
+        self.conversation_history = [self.conversation_history[0]]
+        self.logger.info("Conversation history cleared")
+    
+    def get_conversation_summary(self) -> str:
+        """Get a summary of the current conversation."""
+        if len(self.conversation_history) <= 1:
+            return "No conversation history."
+        
+        user_messages = [msg for msg in self.conversation_history 
+                        if msg['role'] == 'user']
+        
+        if not user_messages:
+            return "No user messages in conversation."
+        
+        recent_commands = [msg['content'] for msg in user_messages[-3:]]
+        return f"Recent commands: {', '.join(recent_commands)}"
+    
+    def test_connection(self) -> bool:
+        """
+        Test the connection to OpenAI API.
+        
+        Returns:
+            bool: True if connection successful, False otherwise
+        """
+        try:
+            response = openai.ChatCompletion.create(
+                model="gpt-3.5-turbo",
+                messages=[
+                    {"role": "system", "content": "You are a test assistant."},
+                    {"role": "user", "content": "Say 'Connection test successful'"}
+                ],
+                max_tokens=10
+            )
+            
+            result = response.choices[0].message.content.strip()
+            success = "successful" in result.lower()
+            
+            if success:
+                self.logger.info("OpenAI connection test passed")
+            else:
+                self.logger.warning("OpenAI connection test questionable")
+                
+            return success
+            
+        except Exception as e:
+            self.logger.error(f"OpenAI connection test failed: {e}")
+            return False
+
+
+if __name__ == "__main__":
+    # Test the OpenAI integration module
+    import yaml
+    from dotenv import load_dotenv
+    
+    # Load environment variables
+    load_dotenv()
+    
+    # Load configuration
+    try:
+        with open('../../config/config.yaml', 'r') as f:
+            config = yaml.safe_load(f)
+    except FileNotFoundError:
+        config = {
+            'openai': {
+                'model': 'gpt-3.5-turbo',
+                'max_tokens': 150,
+                'temperature': 0.7
+            }
+        }
+    
+    # Setup logging
+    logging.basicConfig(level=logging.INFO)
+    
+    # Test OpenAI integration
+    try:
+        assistant = OpenAIAssistant(config)
+        
+        print("Testing OpenAI connection...")
+        if assistant.test_connection():
+            print("OpenAI connection test passed!")
+            
+            # Test command processing
+            test_command = "What time is it?"
+            response = assistant.process_command(test_command)
+            print(f"Test response: {response}")
+        else:
+            print("OpenAI connection test failed!")
+            
+    except ValueError as e:
+        print(f"Configuration error: {e}")
+    except Exception as e:
+        print(f"Test failed: {e}")
